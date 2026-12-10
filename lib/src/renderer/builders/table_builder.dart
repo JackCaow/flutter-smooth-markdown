@@ -65,11 +65,18 @@ class TableBuilder extends MarkdownWidgetBuilder {
     // Combine all rows
     final allRows = [headerRow, ...dataRows];
 
-    return Table(
-      border: styleSheet.tableBorder,
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      columnWidths: _buildColumnWidths(columnCount),
-      children: allRows,
+    return _TableViewport(
+      child: Table(
+        border: styleSheet.tableBorder,
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        // Wide cells wrap, while wide tables can scroll without squeezing
+        // short columns or changing the width of surrounding Markdown.
+        defaultColumnWidth: const MinColumnWidth(
+          IntrinsicColumnWidth(),
+          FixedColumnWidth(240),
+        ),
+        children: allRows,
+      ),
     );
   }
 
@@ -150,11 +157,37 @@ class TableBuilder extends MarkdownWidgetBuilder {
         return Alignment.centerLeft; // Default to left
     }
   }
+}
 
-  /// Builds column widths based on column count
-  Map<int, TableColumnWidth> _buildColumnWidths(int columnCount) {
-    // For now, use flexible columns for all
-    // Could be enhanced to support fixed widths or intrinsic sizing
-    return {};
+class _TableViewport extends StatefulWidget {
+  const _TableViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TableViewport> createState() => _TableViewportState();
+}
+
+class _TableViewportState extends State<_TableViewport> {
+  final _controller = ScrollController(keepScrollOffset: false);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _controller,
+        primary: false,
+        scrollDirection: Axis.horizontal,
+        child: widget.child,
+      ),
+    );
   }
 }
