@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-10
+
+### Fixed
+
+- Allow `code_assets` and `hooks` 2.x so the native build hook can coexist with packages that require the newer asset protocol.
+
 ## [0.12.2] - 2026-12-10
 
 ### Fixed
