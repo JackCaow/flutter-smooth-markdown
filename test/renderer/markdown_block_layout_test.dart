@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,21 @@ $$
       tester.state<ScrollableState>(horizontal).position.maxScrollExtent,
       greaterThan(0),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('code copy controls work in a Cupertino host', (tester) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: SmoothMarkdown(
+            useEnhancedComponents: true,
+            data: '~~~text\nrelease note\n~~~',
+          ),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Copy').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

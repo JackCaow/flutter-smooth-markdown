@@ -163,6 +163,10 @@ class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final language = widget.showLanguageTag ? widget.language : null;
+    final copyLabel = Localizations.of<MaterialLocalizations>(
+      context,
+      MaterialLocalizations,
+    )?.copyButtonLabel;
     return DecoratedBox(
       decoration:
           widget.styleSheet.codeBlockDecoration ?? const BoxDecoration(),
@@ -185,18 +189,19 @@ class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
                     ),
                   ),
                   if (widget.showCopyButton)
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).copyButtonLabel,
-                      onPressed: _copyToClipboard,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
-                      icon: Icon(
-                        _copied ? Icons.check : Icons.content_copy,
-                        size: 16,
+                    Material(
+                      type: MaterialType.transparency,
+                      child: IconButton(
+                        tooltip: copyLabel ?? 'Copy',
+                        onPressed: _copyToClipboard,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        icon: Icon(
+                          _copied ? Icons.check : Icons.content_copy,
+                          size: 16,
+                        ),
                       ),
                     ),
                 ],
