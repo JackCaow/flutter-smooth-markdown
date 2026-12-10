@@ -134,6 +134,8 @@ SmoothMarkdown(
 )
 ```
 
+Wide Markdown tables scroll horizontally inside the table. Swipe across the table or use its scrollbar to see more columns.
+
 ### Selectable Text
 
 ```dart
