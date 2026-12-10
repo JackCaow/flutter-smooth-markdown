@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-10
+
+### Fixed
+
+- Display equations that exceed the available width scroll horizontally. Short equations remain centered.
+- Enhanced code blocks reserve a separate toolbar for the language and copy button so that controls do not obscure the source.
+
 ## [0.12.3] - 2026-12-10
 
 ### Fixed
@@ -616,7 +623,10 @@ None - All optimizations are opt-in or enabled by default without breaking exist
 - 87+ unit tests with comprehensive coverage
 - Flutter lints enabled for code quality
 
-[Unreleased]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.4...HEAD
+[0.12.4]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.3...v0.12.4
+[0.12.3]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.2...v0.12.3
+[0.12.2]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.10.0...v0.11.0

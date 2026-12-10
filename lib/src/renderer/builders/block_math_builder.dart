@@ -21,17 +21,22 @@ class BlockMathBuilder extends MarkdownWidgetBuilder {
   ) {
     final mathNode = node as BlockMathNode;
 
+    final formula = Math.tex(
+      mathNode.latex,
+      textStyle: styleSheet.textStyle,
+      mathStyle: MathStyle.display,
+      options: MathOptions(
+        fontSize: (styleSheet.textStyle?.fontSize ?? 16) * 1.25,
+        color: styleSheet.textStyle?.color ?? const Color(0xFF000000),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Math.tex(
-          mathNode.latex,
-          textStyle: styleSheet.textStyle,
-          mathStyle: MathStyle.display,
-          options: MathOptions(
-            fontSize: (styleSheet.textStyle?.fontSize ?? 16) * 1.25,
-            color: styleSheet.textStyle?.color ?? const Color(0xFF000000),
-          ),
+        child: SingleChildScrollView(
+          primary: false,
+          scrollDirection: Axis.horizontal,
+          child: formula,
         ),
       ),
     );

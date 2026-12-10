@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,7 +45,8 @@ class EnhancedCodeBlockBuilder extends MarkdownWidgetBuilder {
       styleSheet: styleSheet,
       showCopyButton: showCopyButton,
       showLanguageTag: showLanguageTag,
-      enableSyntaxHighlighting: enableSyntaxHighlighting && context.enableCodeHighlight,
+      enableSyntaxHighlighting:
+          enableSyntaxHighlighting && context.enableCodeHighlight,
       syntaxTheme: context.syntaxTheme,
       info: codeBlockNode.info,
       selectable: context.selectable,
@@ -84,11 +84,11 @@ class _EnhancedCodeBlockWidget extends StatefulWidget {
 
 class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
   bool _copied = false;
-  bool _isHovered = false;
   Timer? _copyResetTimer;
 
   Future<void> _copyToClipboard() async {
     await Clipboard.setData(ClipboardData(text: widget.code));
+    if (!mounted) return;
     setState(() {
       _copied = true;
     });
@@ -113,10 +113,14 @@ class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
   Widget _buildCodeContent(BuildContext context) {
     if (widget.enableSyntaxHighlighting && widget.language == 'diff') {
       final parts = widget.info?.split(RegExp(r'\s+')) ?? [];
-      return MarkdownDiffView(patch: widget.code,
+      return MarkdownDiffView(
+        patch: widget.code,
         language: parts.length > 1 ? parts[1] : 'plaintext',
-        selectable: false, syntaxTheme: widget.syntaxTheme,
-        textStyle: widget.styleSheet.codeBlockStyle, padding: EdgeInsets.zero);
+        selectable: false,
+        syntaxTheme: widget.syntaxTheme,
+        textStyle: widget.styleSheet.codeBlockStyle,
+        padding: EdgeInsets.zero,
+      );
     }
     final hasHighlighting =
         widget.enableSyntaxHighlighting && widget.language != null;
@@ -130,7 +134,10 @@ class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
           highlightedCodeSpan(
             widget.code,
             tokens,
-            widget.syntaxTheme ?? MarkdownSyntaxTheme.fromBrightness(Theme.of(context).brightness),
+            widget.syntaxTheme ??
+                MarkdownSyntaxTheme.fromBrightness(
+                  Theme.of(context).brightness,
+                ),
           ).children ??
           [];
       final textSpan = TextSpan(
@@ -154,122 +161,55 @@ class _EnhancedCodeBlockWidgetState extends State<_EnhancedCodeBlockWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // On mobile platforms, always show the copy button (no hover support)
-    final isMobile =
-        defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: Container(
-        decoration: widget.styleSheet.codeBlockDecoration?.copyWith(
-          boxShadow: _isHovered
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Stack(
-          children: [
-            // Code content
-            Container(
-              padding: widget.styleSheet.codeBlockPadding,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: _buildCodeContent(context),
-              ),
-            ),
-
-            // Top right controls
-            Positioned(
-              top: 8,
-              right: 8,
+    final theme = Theme.of(context);
+    final language = widget.showLanguageTag ? widget.language : null;
+    return DecoratedBox(
+      decoration:
+          widget.styleSheet.codeBlockDecoration ?? const BoxDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (language != null || widget.showCopyButton)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Language tag
-                  if (widget.showLanguageTag && widget.language != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primaryContainer.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        widget.language!.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.primary,
-                          letterSpacing: 0.5,
-                        ),
+                  Expanded(
+                    child: Text(
+                      language?.toUpperCase() ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-
-                  if (widget.showLanguageTag && widget.language != null)
-                    const SizedBox(width: 8),
-
-                  // Copy button
+                  ),
                   if (widget.showCopyButton)
-                    AnimatedOpacity(
-                      opacity: isMobile || _isHovered || _copied ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(4),
-                          onTap: _copyToClipboard,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: _copied
-                                  ? Colors.green.withValues(alpha: 0.2)
-                                  : Colors.grey.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _copied ? Icons.check : Icons.content_copy,
-                                  size: 16,
-                                  color: _copied
-                                      ? Colors.green[700]
-                                      : Theme.of(context).colorScheme.onSurface
-                                            .withValues(alpha: 0.6),
-                                ),
-                                if (_copied) ...[
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Copied!',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.green[700],
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).copyButtonLabel,
+                      onPressed: _copyToClipboard,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
+                      icon: Icon(
+                        _copied ? Icons.check : Icons.content_copy,
+                        size: 16,
                       ),
                     ),
                 ],
               ),
             ),
-          ],
-        ),
+          Padding(
+            padding: widget.styleSheet.codeBlockPadding ?? EdgeInsets.zero,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _buildCodeContent(context),
+            ),
+          ),
+        ],
       ),
     );
   }
