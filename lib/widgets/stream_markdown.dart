@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../src/config/markdown_config.dart';
@@ -10,6 +11,7 @@ import '../src/parser/parser_compatibility.dart' show backendForSourceLength;
 import '../src/parser/parser_plugin.dart';
 import '../src/parser/plugins/citation_plugin.dart';
 import '../src/renderer/stream_block_cache.dart';
+import '../src/renderer/stream_text_reveal.dart';
 import '../src/renderer/widget_builder.dart';
 import '../src/rust/core_types.dart';
 import '../src/rust/platform.dart' as core;
@@ -153,6 +155,7 @@ class StreamMarkdown extends StatefulWidget {
   const StreamMarkdown({
     required this.stream,
     super.key,
+    this.textReveal,
     this.styleSheet,
     this.config,
     this.onTapLink,
@@ -176,6 +179,7 @@ class StreamMarkdown extends StatefulWidget {
   const StreamMarkdown.sliver({
     required this.stream,
     super.key,
+    this.textReveal,
     this.styleSheet,
     this.config,
     this.onTapLink,
@@ -194,6 +198,12 @@ class StreamMarkdown extends StatefulWidget {
   }) : _sliver = true;
 
   final bool _sliver;
+
+  /// Optional staggered fade and glow for newly rendered prose.
+  ///
+  /// Off by default. Disabled for selectable text and reduced motion.
+  /// Does not delay parsing, scroll the parent or queue text on completion.
+  final StreamTextReveal? textReveal;
 
   /// The stream of Markdown text chunks to render.
   ///
@@ -348,6 +358,8 @@ class _StreamMarkdownState extends State<StreamMarkdown> {
   String _currentText = '';
   DateTime _lastUpdateTime = DateTime.now();
   bool _hasPendingUpdate = false;
+  bool _done = false;
+  Duration? _published;
   StreamSubscription<String>? _subscription;
   Timer? _throttleTimer;
   Object? _error;
@@ -405,6 +417,8 @@ class _StreamMarkdownState extends State<StreamMarkdown> {
         _throttleTimer?.cancel();
         setState(() {
           // Flush any withheld trailing tag now that the stream is complete.
+          _done = true;
+          if (widget.textReveal != null) _blockWidgets.clear();
           _currentText = _buffer.toString();
           _hasPendingUpdate = false;
         });
@@ -426,6 +440,7 @@ class _StreamMarkdownState extends State<StreamMarkdown> {
       // trailing `<`, or `<` followed by letters are ordinary prose and must
       // be rendered verbatim — withholding them would swallow streaming text.
       final enableHtml = widget.config?.enableHtml ?? false;
+      _published = null;
       _currentText = enableHtml
           ? _safeRenderText(_buffer.toString())
           : _buffer.toString();
@@ -627,6 +642,8 @@ class _StreamMarkdownState extends State<StreamMarkdown> {
       _parsedSource = null;
       _parsedNodes = null;
       _buffer.clear();
+      _done = false;
+      _published = null;
       _currentText = '';
       _error = null;
       _listenToStream();
@@ -646,6 +663,22 @@ class _StreamMarkdownState extends State<StreamMarkdown> {
       return widget._sliver ? SliverToBoxAdapter(child: child) : child;
     }
 
+    final reveal = widget.textReveal;
+    if (reveal == null || widget.selectable) return _buildDocument(context);
+    final disabled =
+        _done ||
+        reveal.fadeDuration.inMilliseconds <= 0 ||
+        MediaQuery.maybeDisableAnimationsOf(context) == true;
+    return StreamRevealScope(
+      key: ObjectKey(widget.stream),
+      source: _currentText,
+      options: disabled ? null : reveal,
+      published: _published ??= SchedulerBinding.instance.currentFrameTimeStamp,
+      child: Builder(builder: _buildDocument),
+    );
+  }
+
+  Widget _buildDocument(BuildContext context) {
     final markdown = SmoothMarkdown(
       data: _currentText,
       styleSheet: widget.styleSheet,

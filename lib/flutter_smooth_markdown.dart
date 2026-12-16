@@ -64,6 +64,7 @@ export 'src/renderer/builders/mermaid_builder.dart';
 export 'src/renderer/builders/thinking_builder.dart';
 export 'src/renderer/builders/tool_call_builder.dart';
 export 'src/renderer/markdown_renderer.dart';
+export 'src/renderer/stream_text_reveal.dart' show StreamTextReveal;
 export 'src/renderer/widget_builder.dart';
 
 // Export widgets

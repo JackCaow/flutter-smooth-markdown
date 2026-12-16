@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional `StreamTextReveal` fades in new graphemes and highlights the active line in `StreamMarkdown` and `StreamMarkdown.sliver`.
+- Optional `MarkdownChatScrollController.followDuration` smooths incremental growth while following the latest content. Both effects default to off and respect reduced motion.
+
 ## [0.12.5] - 2026-12-10
 
 ### Fixed

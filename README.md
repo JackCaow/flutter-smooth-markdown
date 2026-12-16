@@ -325,8 +325,32 @@ final registrar = controller.registrar;
 StreamMarkdown(
   stream: yourMarkdownStream,
   styleSheet: MarkdownStyleSheet.dark(),
+  textReveal: const StreamTextReveal(),
 )
 ```
+
+Both `StreamMarkdown` and `StreamMarkdown.sliver` accept `textReveal`.
+Omit it for immediate rendering. The built-in trailing paragraph fades in
+one grapheme at a time, with a subtle tint following the current line.
+Use `glowColor: null` for fade only. The default fade lasts 190 ms and
+starts are spaced up to 32 ms apart. Bursts shorten the stagger and only
+the last 80 graphemes can animate. Closing the stream shows all text immediately.
+
+The effect uses the existing layout. Tables, code blocks, selectable text,
+custom paragraph builders and paragraphs with inline widgets stay unchanged.
+
+For independent smooth scrolling, give the surrounding list a controller
+owned by your state and dispose it with the list.
+
+```dart
+final scroll = MarkdownChatScrollController(
+  followDuration: const Duration(milliseconds: 135),
+);
+```
+
+The default duration is zero. Small changes glide while following the
+latest content. Scrolling away pauses following. Initial placement and
+`jumpToLatest()` stay immediate. Both effects respect reduced motion.
 
 ### HTML Tags (opt-in)
 
