@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.6] - 2026-12-16
+
 ### Added
 
 - Optional `StreamTextReveal` fades in new graphemes and highlights the active line in `StreamMarkdown` and `StreamMarkdown.sliver`.
@@ -634,7 +636,8 @@ None - All optimizations are opt-in or enabled by default without breaking exist
 - 87+ unit tests with comprehensive coverage
 - Flutter lints enabled for code quality
 
-[Unreleased]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.5...HEAD
+[Unreleased]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.6...HEAD
+[0.12.6]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.5...v0.12.6
 [0.12.5]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.4...v0.12.5
 [0.12.4]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/JackCaow/flutter-smooth-markdown/compare/v0.12.2...v0.12.3
