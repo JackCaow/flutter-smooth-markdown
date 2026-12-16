@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +11,7 @@ class MarkdownChatScrollController extends ScrollController {
   MarkdownChatScrollController({
     bool initiallyFollowing = true,
     this.resumeDistance = 16,
+    this.followDuration = Duration.zero,
     super.initialScrollOffset,
     super.keepScrollOffset = false,
     super.debugLabel,
@@ -17,32 +20,57 @@ class MarkdownChatScrollController extends ScrollController {
 
   /// Distance in logical pixels at which scrolling toward the end reattaches.
   final double resumeDistance;
+
+  /// Optional glide for incremental growth at the latest edge.
+  ///
+  /// Initial placement, explicit jumps, large changes, and reduced motion
+  /// stay immediate. Use e.g. 135 ms for a streaming chat.
+  final Duration followDuration;
   final ValueNotifier<bool> _following;
   bool _scheduled = false;
+  bool _immediate = false;
   bool _disposed = false;
 
   /// Listen to this to show a jump-to-latest action while reading history.
   ValueListenable<bool> get following => _following;
 
   /// Stops automatic jumps without changing the current offset.
-  void pauseFollowing() => _following.value = false;
+  void pauseFollowing() {
+    _following.value = false;
+    if (positions.length == 1) (position as _ChatPosition).cancelFollow();
+  }
 
   /// Reattaches to the latest content, including content laid out next frame.
   void jumpToLatest() {
     _following.value = true;
-    _scheduleFollow();
+    _scheduleFollow(immediate: true);
   }
 
-  void _scheduleFollow() {
-    if (!_following.value || _scheduled || _disposed) return;
+  void _scheduleFollow({required bool immediate}) {
+    if (!_following.value || _disposed) return;
+    _immediate |= immediate;
+    if (_scheduled) return;
     _scheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
+      final jump = _immediate;
+      _immediate = false;
       if (_disposed || !_following.value || positions.length != 1) return;
       final chat = position as _ChatPosition;
       if (!chat.hasContentDimensions) return;
       final end = chat.latest;
-      if (end.isFinite && (end - chat.pixels).abs() > 0.5) chat.jumpTo(end);
+      final distance = end - chat.pixels;
+      if (!end.isFinite || distance.abs() <= 0.5) return;
+      if (!jump && followDuration > Duration.zero) {
+        if (chat.interacting) return;
+        if ((chat._reversed ? distance < 0 : distance > 0) &&
+            distance.abs() <= chat.viewportDimension * .6 &&
+            !chat.reduceMotion) {
+          chat.glide(end);
+          return;
+        }
+      }
+      chat.jumpTo(end);
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -139,6 +167,32 @@ class _ChatPosition extends ScrollPositionWithSingleContext {
     _viewport?.visitChildren(visit);
   }
 
+  ScrollActivity? _glide;
+  bool get interacting =>
+      activity is DragScrollActivity || activity is HoldScrollActivity;
+  bool get reduceMotion =>
+      context.notificationContext
+          ?.getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .disableAnimations ??
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .accessibilityFeatures
+          .disableAnimations;
+
+  void glide(double end) {
+    unawaited(
+      animateTo(end, duration: owner.followDuration, curve: Curves.easeOutQuad),
+    );
+    _glide = activity;
+  }
+
+  void cancelFollow() {
+    if (_glide != null && identical(activity, _glide)) goIdle();
+    _glide = null;
+  }
+
   bool get _reversed =>
       axisDirection == AxisDirection.up || axisDirection == AxisDirection.left;
   double get latest => _reversed ? minScrollExtent : maxScrollExtent;
@@ -147,9 +201,9 @@ class _ChatPosition extends ScrollPositionWithSingleContext {
     if (!hasContentDimensions || pixels == previous || owner._disposed) return;
     final oldDistance = (latest - previous).abs();
     final distance = (latest - pixels).abs();
-    if (outOfRange) return;
+    if (outOfRange || (_glide != null && identical(activity, _glide))) return;
     if (distance > oldDistance) {
-      owner.pauseFollowing();
+      owner._following.value = false;
     } else if (distance <= owner.resumeDistance) {
       owner._following.value = true;
     }
@@ -196,8 +250,9 @@ class _ChatPosition extends ScrollPositionWithSingleContext {
     } else {
       _historyRow = null;
     }
+    final initial = !hasContentDimensions;
     final changed =
-        !hasContentDimensions ||
+        initial ||
         (_reversed
             ? this.minScrollExtent != minScrollExtent
             : this.maxScrollExtent != maxScrollExtent);
@@ -205,7 +260,7 @@ class _ChatPosition extends ScrollPositionWithSingleContext {
       minScrollExtent,
       maxScrollExtent,
     );
-    if (changed) owner._scheduleFollow();
+    if (changed) owner._scheduleFollow(immediate: initial);
     return applied;
   }
 }

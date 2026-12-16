@@ -3,6 +3,65 @@ import 'package:flutter_smooth_markdown/widgets/markdown_chat_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'chat follows bursts and yields to the reader (reduced=$reduced)',
+      (t) async {
+        final scroll = MarkdownChatScrollController(
+          followDuration: const Duration(milliseconds: 135),
+        );
+        addTearDown(scroll.dispose);
+        var height = 1200.0;
+        late StateSetter update;
+        await t.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  update = setState;
+                  return ListView(
+                    controller: scroll,
+                    children: [SizedBox(height: height)],
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final start = scroll.offset;
+        update(() => height += 60);
+        await t.pump();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 45));
+        expect(scroll.offset, greaterThan(start));
+        if (reduced) {
+          expect(scroll.position.extentAfter, 0);
+        } else {
+          expect(scroll.position.extentAfter, greaterThan(0));
+        }
+        update(() => height += 40);
+        await t.pumpAndSettle();
+        expect(scroll.position.extentAfter, 0);
+        update(() => height += 60);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 30));
+        await t.drag(find.byType(ListView), const Offset(0, 160));
+        await t.pumpAndSettle();
+        expect(scroll.following.value, isFalse);
+        final reading = scroll.offset;
+        update(() => height += 80);
+        await t.pumpAndSettle();
+        expect(scroll.offset, reading);
+        scroll.jumpToLatest();
+        await t.pump();
+        expect(scroll.position.extentAfter, 0);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final reverse in [false, true]) {
     testWidgets(
       'chat follows growth, preserves history and resumes (reverse=$reverse)',
